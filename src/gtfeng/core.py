@@ -23,6 +23,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 import pandas as pd
 
 from .baseline import DEFAULT_INCREMENTS, feng_bootstrap, feng_values
+from .display import Text, explain, summary
 from .references import ReferenceSet
 from .report import standard_report, to_markdown
 from .rules import CORRECT, coordinate_initials, count_sources, find_matches, is_correct, label
@@ -33,7 +34,7 @@ DEFAULT_COORDINATES = ("quantity", "jurisdiction", "time", "definition")
 
 @dataclass
 class Result:
-    """Output of `evaluate`.
+    """Output of `evaluate`. print(result) shows a summary; result.explain() describes each wrong answer.
 
     items     one row per stable item and reference level: label, shifts, number of sources, matched indices.
     unstable  items left out because their repeats disagree or their answer is missing.
@@ -43,6 +44,20 @@ class Result:
     unstable: pd.DataFrame
     groups: tuple = field(default_factory=tuple)
     _context: dict | None = field(default=None, repr=False)
+
+    def __repr__(self) -> str:
+        return summary(self) if self._context is not None else f"Result({len(self.items)} rows)"
+
+    __str__ = __repr__
+
+    def explain(self, n: int | None = 10, level=None, **where) -> Text:
+        """Describe wrong answers in words: the answer, the correct value, and every documented rule it matches.
+
+        n       how many to show (None: all)
+        level   reference level (default: the largest, which checks the most documented rules)
+        where   filters on result.items columns, e.g. explain(model="m", jurisdiction="Iowa")
+        """
+        return explain(self, n=n, level=level, **where)
 
     def report(self, families: Mapping[str, Iterable[str]] | None = None) -> pd.DataFrame:
         """The standard report; `families` maps a name to a set of shifts, e.g. {"cross": ["J", "JD"]}."""
@@ -82,6 +97,7 @@ def evaluate(answers: pd.DataFrame, references: pd.DataFrame, *,
              scope: Mapping[str, str] | None = None,
              groups: Sequence[str] = (),
              decimals: int | None = None,
+             rounding: str = "half_even",
              compare: Callable | None = None) -> Result:
     """Evaluate model answers against documented rules (GT-FENG Rules 1-6).
 
@@ -90,19 +106,23 @@ def evaluate(answers: pd.DataFrame, references: pd.DataFrame, *,
     references       one row per documented rule: the coordinate columns and `value`. Optional: a `level`
                      column (the first reference level that contains the rule, default 1) and `scope` columns.
     time_coordinate  the coordinate that holds time; documented rules that differ only in it share a source.
-    level_by_shift   extension: the earliest level at which a shift may enter. math.inf leaves a shift out.
-                     Example: {"D": 2, "T": 2, "TD": 2} holds the asked jurisdiction's own other values back
-                     until level 2.
+    level_by_shift   extension: the earliest level at which a shift may enter; "never" (or math.inf) leaves it
+                     out. Example: {"D": 2, "T": 2, "JT": "never"} holds the asked jurisdiction's own other
+                     definition and years back until level 2 and never counts another jurisdiction's earlier year.
     scope            extension: {references column: answers coordinate}. A documented rule with a value in that
                      column applies only to items whose coordinate equals it.
     decimals         round numbers to this many places before comparing.
+    rounding         how `decimals` rounds a half: "half_even" (Python's round, the default) or "half_up"
+                     (40.5 -> 41, as most published tables round).
     compare          a custom function that turns a value into a comparison key (replaces values.normalize).
     """
     coordinates = list(coordinates)
     groups = tuple(groups)
-    level_by_shift = dict(level_by_shift or {})
+    level_by_shift = {s: _level(v) for s, v in (level_by_shift or {}).items()}
     scope = dict(scope or {})
-    compare = compare or (lambda v: normalize(v, decimals))
+    if compare is None:
+        normalize(0, decimals, rounding)   # checks `rounding` once, before any data
+        compare = lambda v: normalize(v, decimals, rounding)  # noqa: E731
     # Checked first: a setup error, not a data error.
     initials = coordinate_initials(coordinates)
     _check_columns(answers, coordinates + [answer], "answers")
@@ -144,6 +164,15 @@ def evaluate(answers: pd.DataFrame, references: pd.DataFrame, *,
     context = {"references": reference_set, "coordinates": coordinates, "initials": initials,
                "level_by_shift": level_by_shift, "compare": compare}
     return Result(items=pd.DataFrame(rows), unstable=pd.DataFrame(unstable), groups=groups, _context=context)
+
+
+def _level(value) -> float:
+    """A level from level_by_shift: a number, or "never" (math.inf)."""
+    if isinstance(value, str):
+        if value.strip().lower() != "never":
+            raise ValueError(f'level_by_shift values must be numbers or "never", got {value!r}')
+        return math.inf
+    return float(value)
 
 
 def _check_columns(table: pd.DataFrame, required: Sequence[str], name: str) -> None:

@@ -4,9 +4,11 @@
 
     import gtfeng
     result = gtfeng.evaluate(answers, references, groups=["model"])
+    print(result)                     # summary: correct, unmatched (U), and matches by shift
+    print(result.explain())           # each wrong answer in words
     result.report(families={"cross_jurisdiction": ["J", "JD"]})
-    result.feng_value(["J", "JD"])   # Rule 7 and the FENG value
-    print(gtfeng.cite())   # BibTeX for the GT-FENG paper
+    result.feng_value(["J", "JD"])    # Rule 7 and the FENG value
+    print(gtfeng.cite())              # BibTeX for the GT-FENG paper
 
 Modules, in the order of the paper:
     values      how an answer and a gold value are compared
@@ -15,6 +17,7 @@ Modules, in the order of the paper:
     core        evaluate(): runs the rules on every stable item
     baseline    Rule 7 (local perturbation baseline) and the FENG value
     report      the standard report and citation helpers
+    display     print(result) and result.explain()
 """
 from .baseline import DEFAULT_INCREMENTS
 from .core import DEFAULT_COORDINATES, Result, evaluate

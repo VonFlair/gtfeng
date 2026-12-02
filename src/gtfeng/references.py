@@ -28,6 +28,7 @@ class DocumentedRule:
     level: float          # the first reference level that contains this rule (level k means R_k)
     source: tuple         # all coordinates except time, plus the scope columns: equal sources = one source
     scope: dict           # {answers coordinate: required value}; empty when the rule applies to every item
+    value: object = None  # the value as written in the references table
 
     def applies_to(self, item: Mapping) -> bool:
         """A scoped rule applies only to items whose coordinates equal its scope values."""
@@ -52,10 +53,13 @@ class ReferenceSet:
                 source=tuple(None if is_missing(row[c]) else row[c] for c in source_columns),
                 scope={item_column: row[ref_column] for ref_column, item_column in scope.items()
                        if not is_missing(row[ref_column])},
+                value=row[value],
             ))
         self._gold: dict[tuple, set] = {}
         self._by_value: dict[object, list[DocumentedRule]] = {}
+        self._at_index: dict[tuple, list[DocumentedRule]] = {}
         for rule in self.rules:
+            self._at_index.setdefault(rule.index, []).append(rule)
             # several rows at one index give several accepted gold values (e.g. aliases of one answer)
             self._gold.setdefault(rule.index, set()).add(rule.value_key)
             self._by_value.setdefault(rule.value_key, []).append(rule)
@@ -66,6 +70,10 @@ class ReferenceSet:
             raise KeyError(f"no documented rule with a value at the asked index {index}; "
                            "every question needs a gold value in the references table")
         return frozenset(self._gold[index])
+
+    def gold_values(self, index: tuple) -> list:
+        """The gold values at an index as written in the references table."""
+        return [rule.value for rule in self._at_index.get(index, [])]
 
     def rules_with_value(self, value_key) -> list[DocumentedRule]:
         """Every documented rule whose value equals `value_key`."""

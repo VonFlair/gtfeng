@@ -8,9 +8,12 @@ are equal.
 """
 from __future__ import annotations
 
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+
 import pandas as pd
 
 COLLECTIONS = (list, tuple, set, frozenset)
+ROUNDING = {"half_even": ROUND_HALF_EVEN, "half_up": ROUND_HALF_UP}
 
 
 def is_missing(value) -> bool:
@@ -23,11 +26,23 @@ def is_missing(value) -> bool:
         return False
 
 
-def normalize(value, decimals: int | None = None):
+def round_number(number: float, decimals: int, rounding: str = "half_even") -> float:
+    """Round a number to `decimals` places as written in decimal: "half_even" (Python's round) or "half_up"
+    (2.5 -> 3, the usual rounding of published tables)."""
+    if rounding not in ROUNDING:
+        raise ValueError(f'rounding must be "half_even" or "half_up", got {rounding!r}')
+    if rounding == "half_even":
+        return round(number, decimals)
+    step = Decimal(1).scaleb(-decimals)
+    return float(Decimal(repr(number)).quantize(step, rounding=ROUNDING[rounding]))
+
+
+def normalize(value, decimals: int | None = None, rounding: str = "half_even"):
     """Return the comparison key of a value, or None when the value is missing.
 
     - Booleans are compared exactly (True is not the number 1).
-    - Numbers are compared as floats, rounded to `decimals` places when given (so 205 equals 205.0).
+    - Numbers are compared as floats (so 205 equals 205.0). With `decimals`, they are first rounded to that many
+      places; `rounding="half_up"` rounds 40.5 to 41, the default "half_even" rounds it to 40.
     - Lists, tuples, and sets are compared as sets (order and repeats do not matter). A collection with a
       missing member counts as missing.
     - Anything else is compared as text.
@@ -38,8 +53,8 @@ def normalize(value, decimals: int | None = None):
         return ("bool", value)
     if isinstance(value, (int, float)):
         number = float(value)
-        return ("number", round(number, decimals) if decimals is not None else number)
+        return ("number", round_number(number, decimals, rounding) if decimals is not None else number)
     if isinstance(value, COLLECTIONS):
-        members = [normalize(item, decimals) for item in value]
+        members = [normalize(item, decimals, rounding) for item in value]
         return None if None in members else ("set", frozenset(members))
     return ("text", str(value))

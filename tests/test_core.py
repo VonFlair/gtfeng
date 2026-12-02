@@ -186,5 +186,43 @@ class TestSeveralGoldValues(unittest.TestCase):
         self.assertEqual(items.loc["channel 5", "label"], "J")
 
 
+class TestReadableOutput(unittest.TestCase):
+    def setUp(self):
+        self.result = gtfeng.evaluate(pd.DataFrame(ask("limit", "A", 40) + ask("limit", "A", 55, model="n")
+                                                   + ask("limit", "B", 40)), refs(), groups=["model"])
+
+    def test_print_shows_summary(self):
+        text = str(self.result)
+        self.assertTrue(text.startswith(f"GT-FENG v{gtfeng.__version__} · 2 models · 3 stable items"))
+        self.assertIn("ambiguous", text)
+        self.assertNotIn("result.explain", text)
+        self.assertEqual(repr(self.result), text)
+
+    def test_explain(self):
+        text = self.result.explain()
+        self.assertIn("2 wrong answers at R1:", text)
+        self.assertIn("[m] limit, A, 2025, x: answered 40, correct 50. 40 is the documented value for "
+                      "jurisdiction B (J); time 2018 (T).", text)
+        self.assertIn("[n] limit, A, 2025, x: answered 55, correct 50. No documented rule has this value (U).", text)
+        self.assertEqual(self.result.explain(n=1).count("\n["), 1)
+        self.assertIn("No wrong answers", self.result.explain(jurisdiction="B"))
+        self.assertNotIn("[n]", self.result.explain(model="m"))
+        with self.assertRaises(KeyError):
+            self.result.explain(no_such_column=1)
+
+    def test_never_and_half_up(self):
+        never = gtfeng.evaluate(pd.DataFrame(ask("limit", "A", 60)), refs(), level_by_shift={"JT": "never"})
+        self.assertEqual(never.items.iloc[0].label, "J")
+        with self.assertRaises(ValueError):
+            gtfeng.evaluate(pd.DataFrame(ask("limit", "A", 60)), refs(), level_by_shift={"JT": "later"})
+        self.assertEqual(gtfeng.normalize(40.5, 0), ("number", 40.0))
+        self.assertEqual(gtfeng.normalize(40.5, 0, "half_up"), ("number", 41.0))
+        self.assertEqual(gtfeng.normalize(2.675, 2, "half_up"), ("number", 2.68))
+        half_up = gtfeng.evaluate(pd.DataFrame(ask("limit", "A", 49.5)), refs(), decimals=0, rounding="half_up")
+        self.assertEqual(half_up.items.iloc[0].label, "correct")
+        with self.assertRaises(ValueError):
+            gtfeng.evaluate(pd.DataFrame(ask("limit", "A", 50)), refs(), decimals=0, rounding="up")
+
+
 if __name__ == "__main__":
     unittest.main()
