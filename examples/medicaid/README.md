@@ -1,12 +1,14 @@
 # Medicaid example
 
-`references.csv` and `answers.csv` reproduce the Medicaid instance of the GT-FENG paper (Section 6, Table 3 of arXiv:2611.18279v2). Build them from the supplementary materials of [Feng (2026), "Right Number, Wrong State?"](https://arxiv.org/abs/2610.09458) with `build_tables.py`, then run `run_example.py`.
+`references.csv` and `answers.csv` reproduce the Medicaid instance of the GT-FENG paper (Section 6, Table 3 of arXiv:2611.18279): nine models, 51 jurisdictions, three quantities, two answers per question. Run `run_example.py`; `build_tables.py` rebuilds the references and the Claude and GPT answers from the supplementary materials of [Feng (2026), "Right Number, Wrong State?"](https://arxiv.org/abs/2610.09458).
 
-Data license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Gold values are derived from MACPAC MACStats Exhibits 35–36, 2018–2025. Model answers are from Claude Sonnet 5.5 and GPT-5.6 Sol.
+Answers and documented values are compared after half-up rounding to whole percentage points, the precision of MACStats (`whole_point` in `run_example.py`).
+
+Data license: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Gold values are derived from MACPAC MACStats Exhibits 35–36, 2018–2025. The Claude Sonnet 5.5 and GPT-5.6 Sol answers come from *Right Number, Wrong State?*. The seven open-weight models (DeepSeek V4 Flash, Gemma 3 12B, Gemma 4 31B, Llama 3.1 8B, Llama 3.3 70B, Mistral Small 3.2 24B, Qwen3.6 35B-A3B) answered the same questions with the same prompt for the GT-FENG paper, through OpenRouter with one fixed provider each.
 
 ## Citation
 
-The questions, gold values and model answers come from *Right Number, Wrong State?*. If you use these data, please cite both papers:
+The questions and gold values come from *Right Number, Wrong State?*, as do the Claude and GPT answers. If you use these data, please cite both papers:
 
 ```bibtex
 @article{feng2026right,

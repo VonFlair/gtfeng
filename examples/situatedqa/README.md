@@ -1,7 +1,7 @@
 # SituatedQA example
 
-Reproduces the GT-FENG check on the geographic test set of SituatedQA (paper Section 7, Table 6 of arXiv:2611.18279v2): 506
-question–location pairs, two models, two repeats each.
+Reproduces the GT-FENG check on the geographic test set of SituatedQA (paper Appendix I, Table 42 of arXiv:2611.18279): 506
+question–location pairs, the Claude Sonnet 5.5 and GPT-5.6 Sol rows of that table, two repeats each.
 
 The SituatedQA data are not included. Download `data/qa_data/geo.test.jsonl` from
 [github.com/mikejqzhang/SituatedQA](https://github.com/mikejqzhang/SituatedQA) and cite

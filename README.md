@@ -106,7 +106,7 @@ Report the FENG value next to accuracy: it describes the structure of wrong answ
 
 ## Example: Medicaid income limits
 
-[`examples/medicaid/`](https://github.com/VonFlair/gtfeng/tree/main/examples/medicaid) (in the GitHub repository) reproduces the paper's Medicaid instance (two models, 51 jurisdictions, three quantities). The data come from [*Right Number, Wrong State?*](https://arxiv.org/abs/2610.09458) (Feng, 2026); if you use them, please cite that paper as well. Its four reference levels follow Table 2 of the paper:
+[`examples/medicaid/`](https://github.com/VonFlair/gtfeng/tree/main/examples/medicaid) (in the GitHub repository) reproduces the paper's Medicaid instance (nine models, 51 jurisdictions, three quantities). The questions, gold values, and Claude and GPT answers come from [*Right Number, Wrong State?*](https://arxiv.org/abs/2610.09458) (Feng, 2026); if you use them, please cite that paper as well. Its four reference levels follow Table 2 of the paper:
 
 | Level | A wrong answer is also checked against |
 |---|---|
@@ -120,7 +120,7 @@ cd examples/medicaid
 python run_example.py
 ```
 
-The input tables are included (`build_tables.py` rebuilds them from the original paper's supplementary materials), and `run_example.py` shows how to set reference levels with `level_by_shift` and limit rules with `scope`. The test suite checks that the output equals Table 3 of arXiv:2611.18279v2 and that Rule 7 reproduces the local perturbation baseline of the Medicaid instance.
+The input tables are included (`build_tables.py` rebuilds the references and the Claude and GPT answers from the original paper's supplementary materials), and `run_example.py` shows how to set reference levels with `level_by_shift`, limit rules with `scope`, and compare values at the precision of the source with `compare`. The test suite checks that the output equals Table 3 of arXiv:2611.18279 for all nine models and that Rule 7 reproduces the local perturbation baseline of the Medicaid instance.
 
 
 ## Example: unemployment insurance

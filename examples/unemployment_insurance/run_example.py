@@ -1,4 +1,4 @@
-"""Reproduce the GT-FENG unemployment insurance instance (paper Section 7, Tables 6 and 16).
+"""Reproduce the GT-FENG unemployment insurance instance (paper Section 6; Appendix C, Tables 17 and 19).
 
 usage: python run_example.py   (references.csv and answers.csv are included)
 Weekly benefit amounts are in dollars and the taxable wage base in hundreds of dollars.

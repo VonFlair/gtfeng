@@ -1,6 +1,6 @@
 # Unemployment insurance example
 
-The second instance of the GT-FENG paper (Section 7): 51 jurisdictions × 3 quantities (maximum and minimum weekly
+The second instance of the GT-FENG paper (Section 6 and Appendix C): 51 jurisdictions × 3 quantities (maximum and minimum weekly
 benefit amount without dependents' allowances, taxable wage base for standard-rated employers), asked as of January
 2026, answered twice by nine models.
 

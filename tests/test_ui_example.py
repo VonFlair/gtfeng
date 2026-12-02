@@ -1,4 +1,4 @@
-"""Regression test: the package reproduces the unemployment insurance instance (paper Section 7, Tables 6 and 16)."""
+"""Regression test: the package reproduces the unemployment insurance instance (paper Section 6; Appendix C, Tables 17 and 19)."""
 import math
 import unittest
 from pathlib import Path
